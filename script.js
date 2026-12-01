@@ -102,6 +102,16 @@ function tandaJenis(jenis) {
     return { pemasukan: '+', pengeluaran: '-', tabungan: '-' }[jenis] || '-';
 }
 
+function tampilkanBulanSekarang() {
+    const bulanTampil = document.querySelector('#bulanTampil');
+    if (!bulanTampil) return;
+
+    bulanTampil.textContent = new Date().toLocaleDateString('id-ID', {
+        month: 'short',
+        year: 'numeric'
+    });
+}
+
 /* ===== Navigasi halaman ===== */
 function showPage(pageId) {
     document.querySelectorAll('.halaman').forEach(h => h.classList.add('hidden'));
