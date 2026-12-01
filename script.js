@@ -720,6 +720,7 @@ document.getElementById('menuTentang').addEventListener('click', function() {
 });
 
 /* ===== Init ===== */
+tampilkanBulanSekarang();
 showPage('halamanBeranda');
 renderOpsiDompet();
 hitungSemua();
