@@ -18,19 +18,23 @@ const daftarTarget = document.querySelector('#daftarTarget');
 const tombolTambahTarget = document.querySelector('#tombolTambahTarget');
 const modalTarget = document.querySelector('#modalTarget');
 const tombolTutupModalTarget = document.querySelector('#tombolTutupModalTarget');
-const formTarget = document.querySelector('#formTarget');const daftarDompet = document.querySelector('#daftarDompet');
+const formTarget = document.querySelector('#formTarget');
+const daftarDompet = document.querySelector('#daftarDompet');
 const modalNabung = document.querySelector('#modalNabung');
 const tombolTutupModalNabung = document.querySelector('#tombolTutupModalNabung');
 const formNabung = document.querySelector('#formNabung');
-let idTargetDipilih = null; // "penanda" lagi nabung ke target yang mana
+let idTargetDipilih = null;
 
 /* ===== State ===== */
 let semuaTransaksi = JSON.parse(localStorage.getItem('dataTransaksi')) || [];
 let semuaDompet = JSON.parse(localStorage.getItem('dataDompet')) || [];
-let semuaTarget = JSON.parse(localStorage.getItem('dataTarget')) || [];let currentFilter = 'semua';
+let semuaTarget = JSON.parse(localStorage.getItem('dataTarget')) || [];
+let currentFilter = 'semua';
+let filterRincian = 'semua';
 let idTransaksiDiedit = null;
+let idTargetDiedit = null;
 
-/* Migrasi data lama (tanpa id) */
+/* Migrasi data lama */
 semuaTransaksi = semuaTransaksi.map(t => ({
     ...t,
     id: t.id || Date.now() + Math.random()
@@ -85,6 +89,16 @@ function formatRupiah(angka) {
     return angka.toLocaleString('id-ID', { minimumFractionDigits: 0, maximumFractionDigits: 0 });
 }
 
+function tampilkanBulanSekarang() {
+    const bulanTampil = document.querySelector('#bulanTampil');
+    if (!bulanTampil) return;
+
+    bulanTampil.textContent = new Date().toLocaleDateString('id-ID', {
+        month: 'short',
+        year: 'numeric'
+    });
+}
+
 function formatTanggal(tanggalISO) {
     const opsi = { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' };
     return new Date(tanggalISO).toLocaleDateString('id-ID', opsi);
@@ -102,14 +116,8 @@ function tandaJenis(jenis) {
     return { pemasukan: '+', pengeluaran: '-', tabungan: '-' }[jenis] || '-';
 }
 
-function tampilkanBulanSekarang() {
-    const bulanTampil = document.querySelector('#bulanTampil');
-    if (!bulanTampil) return;
-
-    bulanTampil.textContent = new Date().toLocaleDateString('id-ID', {
-        month: 'short',
-        year: 'numeric'
-    });
+function iconDompet(tipe) {
+    return { cash: '💵', bank: '🏦', digital: '👛' }[tipe] || '💳';
 }
 
 /* ===== Navigasi halaman ===== */
@@ -122,11 +130,11 @@ function showPage(pageId) {
     const activeBtn = document.querySelector(`.nav-item[data-page="${pageId.replace('halaman', '').toLowerCase()}"]`);
     if (activeBtn) activeBtn.classList.add('active');
 
-   if (pageId === 'halamanBeranda') {
-    hitungSemua();
-    tampilkanSaldoDompet();
+    if (pageId === 'halamanBeranda') {
+        hitungSemua();
+        tampilkanSaldoDompet();
     } else if (pageId === 'halamanTarget') {
-    tampilkanTarget();
+        tampilkanTarget();
     }
 }
 
@@ -204,13 +212,13 @@ function hitungSemua() {
         kelompok[transaksi.tanggal].push(transaksi);
     });
 
-    for (const tanggal in kelompok) {
+    for (const tgl in kelompok) {
         const grupTanggal = document.createElement('div');
         grupTanggal.className = 'date-group';
-        grupTanggal.innerHTML = `<h3>${formatTanggal(tanggal)}</h3>`;
+        grupTanggal.innerHTML = `<h3>${formatTanggal(tgl)}</h3>`;
         daftarTransaksi.appendChild(grupTanggal);
 
-        kelompok[tanggal].forEach(function(transaksi) {
+        kelompok[tgl].forEach(function(transaksi) {
             daftarTransaksi.appendChild(buatBarisTransaksi(transaksi));
 
             if (transaksi.jenis === 'pemasukan') totalPemasukan += transaksi.nominal;
@@ -265,7 +273,7 @@ function resetFormTambah() {
     form.reset();
 }
 
-/* ===== Form ===== */
+/* ===== Form Transaksi ===== */
 form.addEventListener('submit', function(event) {
     event.preventDefault();
 
@@ -310,14 +318,9 @@ form.addEventListener('submit', function(event) {
 
 inputNominal.addEventListener('input', function() {
     let angkaMurni = this.value.replace(/[^\d]/g, '');
-    if (angkaMurni) {
-        this.value = Number(angkaMurni).toLocaleString('id-ID');
-    } else {
-        this.value = '';
-    }
+    this.value = angkaMurni ? Number(angkaMurni).toLocaleString('id-ID') : '';
 });
 
-/* ===== Modal ===== */
 tombolTambah.addEventListener('click', function() {
     tanggal.valueAsDate = new Date();
     renderOpsiDompet();
@@ -368,17 +371,24 @@ function tampilkanSaldoDompet() {
         }
     });
 
+    let totalSemua = 0;
     semuaDompet.forEach(function(d) {
+        totalSemua += Math.max(0, saldo[d.nama] || 0);
+    });
+
+    semuaDompet.forEach(function(d) {
+        const nilai = saldo[d.nama] || 0;
+        const persen = totalSemua > 0 ? Math.round((Math.max(0, nilai) / totalSemua) * 100) : 0;
+
         const kartu = document.createElement('div');
         kartu.className = 'wallet-card';
-        kartu.style.borderLeft = `4px solid ${d.warna}`;
         kartu.innerHTML = `
-            <div style="display:flex; justify-content:space-between; align-items:flex-start;">
-                <div>
-                    <p>${d.nama}</p>
-                    <h3>Rp${formatRupiah(saldo[d.nama] || 0)}</h3>
-                </div>
-                <div style="width:24px; height:24px; border-radius:50%; background:${d.warna}; flex-shrink:0;"></div>
+            <div class="wallet-icon-circle" style="background:${d.warna}22;">${iconDompet(d.tipe)}</div>
+            <p class="wallet-nama">${d.nama}</p>
+            <h3 class="wallet-nominal">Rp${formatRupiah(nilai)}</h3>
+            <p class="wallet-persen" style="color:${d.warna};">${persen}%</p>
+            <div class="progress-bar-bg">
+                <div class="progress-bar-fill" style="width:${persen}%; background:${d.warna};"></div>
             </div>
         `;
 
@@ -435,8 +445,44 @@ function bukaRincianSaldo() {
     });
     document.querySelector('#totalSaldoRincian').textContent = formatRupiah(total);
     tampilkanSaldoDompet();
+    tampilkanRiwayatRincian();
 }
 
+function tampilkanRiwayatRincian() {
+    const wadah = document.querySelector('#daftarTransaksiRincian');
+    if (!wadah) return;
+    wadah.innerHTML = '';
+
+    let data = semuaTransaksi;
+    if (filterRincian !== 'semua') {
+        data = semuaTransaksi.filter(t => t.jenis === filterRincian);
+    }
+
+    const terurut = [...data].sort((a, b) => new Date(b.tanggal) - new Date(a.tanggal));
+    const kelompok = {};
+
+    terurut.forEach(function(t) {
+        if (!kelompok[t.tanggal]) kelompok[t.tanggal] = [];
+        kelompok[t.tanggal].push(t);
+    });
+
+    for (const tgl in kelompok) {
+        const grup = document.createElement('div');
+        grup.className = 'date-group';
+        grup.innerHTML = `<h3>${formatTanggal(tgl)}</h3>`;
+        wadah.appendChild(grup);
+
+        kelompok[tgl].forEach(function(t) {
+            wadah.appendChild(buatBarisTransaksi(t));
+        });
+    }
+
+    if (data.length === 0) {
+        wadah.innerHTML = '<p style="padding: 32px 16px; text-align: center; color: #9CA3AF;">Belum ada transaksi.</p>';
+    }
+}
+
+/* ===== Target ===== */
 function simpanTarget() {
     localStorage.setItem('dataTarget', JSON.stringify(semuaTarget));
 }
@@ -510,7 +556,7 @@ function tampilkanTarget() {
             bukaEditTarget(btn.dataset.id);
         });
     });
-    
+
     document.querySelectorAll('.tombol-riwayat').forEach(function(btn) {
         btn.addEventListener('click', function() {
             tampilkanRiwayatTarget(btn.dataset.id);
@@ -544,8 +590,6 @@ function hapusTarget(id) {
     simpanTarget();
     tampilkanTarget();
 }
-
-let idTargetDiedit = null;
 
 function bukaEditTarget(id) {
     const t = semuaTarget.find(x => x.id == id);
@@ -654,20 +698,25 @@ formTarget.addEventListener('submit', function(event) {
 
 document.querySelector('#inputNominalTarget').addEventListener('input', function() {
     let angkaMurni = this.value.replace(/[^\d]/g, '');
-    if (angkaMurni) {
-        this.value = Number(angkaMurni).toLocaleString('id-ID');
-    } else {
-        this.value = '';
-    }
+    this.value = angkaMurni ? Number(angkaMurni).toLocaleString('id-ID') : '';
 });
 
 /* ===== Filter & Nav Buttons ===== */
-document.querySelectorAll('.filter-btn').forEach(function(btn) {
+document.querySelectorAll('.filter-btn:not(.filter-rincian-btn)').forEach(function(btn) {
     btn.addEventListener('click', function() {
-        document.querySelectorAll('.filter-btn').forEach(function(b) { b.classList.remove('active'); });
+        document.querySelectorAll('.filter-btn:not(.filter-rincian-btn)').forEach(function(b) { b.classList.remove('active'); });
         btn.classList.add('active');
         currentFilter = btn.dataset.filter || 'semua';
         hitungSemua();
+    });
+});
+
+document.querySelectorAll('.filter-rincian-btn').forEach(function(btn) {
+    btn.addEventListener('click', function() {
+        document.querySelectorAll('.filter-rincian-btn').forEach(function(b) { b.classList.remove('active'); });
+        btn.classList.add('active');
+        filterRincian = btn.dataset.filter || 'semua';
+        tampilkanRiwayatRincian();
     });
 });
 
@@ -675,8 +724,8 @@ document.querySelectorAll('.nav-item').forEach(function(btn) {
     btn.addEventListener('click', function() {
         const page = btn.dataset.page;
         if (page === 'beranda') showPage('halamanBeranda');
-        else if (page === 'laporan') showPage('halamanRincianSaldo');
-       else if (page === 'target') showPage('halamanTarget');
+        else if (page === 'laporan') bukaRincianSaldo();
+        else if (page === 'target') showPage('halamanTarget');
         else if (page === 'pengaturan') showPage('halamanPengaturan');
     });
 });
@@ -702,7 +751,6 @@ document.getElementById('tombolMenu').addEventListener('click', function(e) {
     document.getElementById('dropdownMenu').classList.toggle('hidden');
 });
 
-// Klik di luar dropdown, otomatis tertutup
 document.addEventListener('click', function() {
     document.getElementById('dropdownMenu').classList.add('hidden');
 });
@@ -712,19 +760,12 @@ document.getElementById('menuPengaturan').addEventListener('click', function() {
 });
 
 document.getElementById('menuBackup').addEventListener('click', function() {
-    document.querySelector('#tombolExport').click();
+    bukaPilihanExport();
 });
 
 document.getElementById('menuTentang').addEventListener('click', function() {
     alert('Catatan Keuangan v1.0\n\nDibuat sendiri sambil belajar coding dari nol. 🎉');
 });
-
-/* ===== Init ===== */
-tampilkanBulanSekarang();
-showPage('halamanBeranda');
-renderOpsiDompet();
-hitungSemua();
-tampilkanSaldoDompet();
 
 /* ===== Export Data ===== */
 function exportKeJSON() {
@@ -746,38 +787,6 @@ function exportKeJSON() {
 
     URL.revokeObjectURL(url);
 }
-
-/* ===== Modal Pilihan Export ===== */
-function bukaPilihanExport() {
-    document.querySelector('#modalPilihanExport').classList.remove('hidden');
-}
-
-document.querySelector('#tombolTutupPilihanExport').addEventListener('click', function() {
-    document.querySelector('#modalPilihanExport').classList.add('hidden');
-});
-
-document.querySelector('#pilihExportJSON').addEventListener('click', function() {
-    exportKeJSON();
-    document.querySelector('#modalPilihanExport').classList.add('hidden');
-});
-
-document.querySelector('#pilihExportCSV').addEventListener('click', function() {
-    exportKeCSV();
-    document.querySelector('#modalPilihanExport').classList.add('hidden');
-});
-
-// Tombol di halaman Pengaturan, sekarang buka modal pilihan
-document.querySelector('#tombolExport').addEventListener('click', bukaPilihanExport);
-
-// Tombol di dropdown Menu, sekarang juga buka modal pilihan (bukan langsung export)
-document.querySelector('#menuBackup').addEventListener('click', bukaPilihanExport);
-
-/* ===== Export CSV ===== */
-document.querySelector('#menuBackup').insertAdjacentHTML('afterend', '<button class="dropdown-item" id="menuExportCSV">📊 Export ke CSV</button>');
-
-document.querySelector('#menuExportCSV').addEventListener('click', function() {
-    exportKeCSV();
-});
 
 function exportKeCSV() {
     if (semuaTransaksi.length === 0) {
@@ -812,6 +821,26 @@ function exportKeCSV() {
 
     URL.revokeObjectURL(url);
 }
+
+function bukaPilihanExport() {
+    document.querySelector('#modalPilihanExport').classList.remove('hidden');
+}
+
+document.querySelector('#tombolTutupPilihanExport').addEventListener('click', function() {
+    document.querySelector('#modalPilihanExport').classList.add('hidden');
+});
+
+document.querySelector('#pilihExportJSON').addEventListener('click', function() {
+    exportKeJSON();
+    document.querySelector('#modalPilihanExport').classList.add('hidden');
+});
+
+document.querySelector('#pilihExportCSV').addEventListener('click', function() {
+    exportKeCSV();
+    document.querySelector('#modalPilihanExport').classList.add('hidden');
+});
+
+document.querySelector('#tombolExport').addEventListener('click', bukaPilihanExport);
 
 /* ===== Import Data ===== */
 document.querySelector('#tombolImport').addEventListener('click', function() {
@@ -861,3 +890,10 @@ document.querySelector('#tombolResetData').addEventListener('click', function() 
         location.reload();
     }
 });
+
+/* ===== Init ===== */
+showPage('halamanBeranda');
+renderOpsiDompet();
+hitungSemua();
+tampilkanSaldoDompet();
+tampilkanBulanSekarang();
