@@ -144,12 +144,25 @@
     </button>
     <h2>Rincian Saldo</h2>
   </header>
-  <div class="balance-card">
-    <p class="balance-label">Total Saldo</p>
-    <h3 class="balance-value">Rp<span id="totalSaldoRincian">0</span></h3>
+
+  <div class="hero-saldo-card">
+    <p class="hero-label">Total Saldo</p>
+    <h3 class="hero-value">Rp<span id="totalSaldoRincian">0</span></h3>
+    <span class="hero-icon">👛</span>
   </div>
-  <h3 class="section-title">Per Dompet</h3>
+
+  <div class="filter-bar">
+    <button class="filter-btn filter-rincian-btn active" data-filter="semua">Semua</button>
+    <button class="filter-btn filter-rincian-btn" data-filter="pemasukan">Pemasukan</button>
+    <button class="filter-btn filter-rincian-btn" data-filter="pengeluaran">Pengeluaran</button>
+    <button class="filter-btn filter-rincian-btn" data-filter="tabungan">Tabungan</button>
+  </div>
+
+  <h3 class="section-title">Rincian Berdasarkan Sumber</h3>
   <div id="daftarDompet" class="wallet-cards"></div>
+
+  <h3 class="section-title">Riwayat Transaksi</h3>
+  <div id="daftarTransaksiRincian" class="transactions"></div>
 </div>
 
 <!-- ================= DETAIL DOMPET ================= -->
