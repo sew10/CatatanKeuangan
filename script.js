@@ -73,6 +73,32 @@ function tambahDompet(nama, tipe, warna) {
     return baru;
 }
 
+document.querySelector('#btnTambahBankBaru').addEventListener('click', function() {
+    const inputBank = document.querySelector('#inputBankBaru');
+    const namaBank = inputBank.value.trim();
+
+    if (!namaBank) {
+        alert('Masukkan nama bank/dompet dulu ya');
+        return;
+    }
+
+    // Cek biar gak dobel nama yang sama
+    const sudahAda = semuaDompet.some(d => d.nama.toLowerCase() === namaBank.toLowerCase());
+    if (sudahAda) {
+        alert('Nama ini sudah ada di daftar sumber dana');
+        return;
+    }
+
+    // Warna acak dari beberapa pilihan, biar bervariasi
+    const pilihanWarna = ['#F59E0B', '#EC4899', '#8B5CF6', '#14B8A6', '#F97316'];
+    const warnaAcak = pilihanWarna[Math.floor(Math.random() * pilihanWarna.length)];
+
+    tambahDompet(namaBank, 'bank', warnaAcak);
+
+    alert(namaBank + ' berhasil ditambahkan!');
+    inputBank.value = '';
+});
+
 function hapusDompet(id) {
     semuaDompet = semuaDompet.filter(d => d.id !== id);
     simpanDompet();
